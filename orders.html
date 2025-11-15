@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>مركز الطلبات — TikShop Mock</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg:#fff6e0; --accent:#ffc107; --accent2:#ff9800; --line:#e9c45c; }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:'Cairo', system-ui, sans-serif; background:linear-gradient(180deg,var(--bg) 0%, #ffd26a 100%); color:#222;}
+    .container{max-width:980px; margin:0 auto; padding:16px;}
+    header.top{display:flex; align-items:center; justify-content:space-between; padding:10px 12px;}
+    .brand{display:flex; align-items:center; gap:10px; font-weight:700;}
+    .logo{width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; background:#000; color:#fff; font-size:14px}
+
+    .card{background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 8px 26px rgba(0,0,0,0.08); overflow:hidden}
+    .card-head{padding:14px; background:linear-gradient(90deg,var(--accent) 0%, var(--accent2) 100%); color:#111;}
+    .section{padding:14px}
+    .field{margin:8px 0; text-align:right}
+    .field label{display:block; margin-bottom:6px}
+    .field input{width:100%; padding:10px; border:1px solid var(--line); border-radius:10px}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+    .btn{background:var(--accent); color:#111; border:none; padding:12px; border-radius:10px; font-weight:700; cursor:pointer; width:100%}
+    .btn.alt{background:#fff; border:2px solid var(--accent2)}
+    .note{color:#555; font-size:13px}
+    .status{padding:6px 10px; border-radius:999px; font-size:12px}
+    .s-pending{background:#fff3cd} .s-paid{background:#d1ffc9} .s-cancel{background:#ffd4d4}
+    .bottom-nav{position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); display:flex; justify-content:space-around; padding:8px}
+    .tab{display:flex; flex-direction:column; align-items:center; gap:2px; color:#444; font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">♪</div>
+        <div>Tik Tok Shop</div>
+      </div>
+      <div class="note"><a href="index.html">الرجوع للرئيسية</a></div>
+    </header>
+
+    <section class="card">
+      <div class="card-head">سحب وإيداع (عرض تجريبي يوحي بأنه حقيقي)</div>
+      <div class="section">
+        <div class="row">
+          <div>
+            <div class="field"><label>المبلغ المطلوب سحبه</label><input id="w_amount" type="number" min="1" step="0.01" placeholder="مثال: 100" /></div>
+            <div class="field"><label>رقم الهاتف للسحب</label><input id="w_phone" placeholder="أدخل رقم الهاتف" /></div>
+            <button class="btn" id="withdrawFake">تأكيد السحب</button>
+            <div class="note" id="w_note"></div>
+          </div>
+          <div>
+            <div class="field"><label>المبلغ لشحن الرصيد</label><input id="d_amount" type="number" min="1" step="0.01" placeholder="مثال: 50" /></div>
+            <button class="btn alt" id="depositFake">تأكيد الشحن</button>
+            <div class="note" id="d_note"></div>
+          </div>
+        </div>
+        <div class="note">هذه العمليات لا تغيّر رصيدك الحقيقي ولكنها تبدو وكأنها تمت.</div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="الطلبات">
+      <div class="card-head" style="color:#111">الطلبات الأخيرة</div>
+      <div class="section">
+        <table style="width:100%; border-collapse:collapse">
+          <thead><tr><th>#</th><th>المنتج</th><th>السعر</th><th>الحالة</th></tr></thead>
+          <tbody>
+            <tr><td>1012</td><td>سماعة بلوتوث</td><td>149 ر.س</td><td><span class="status s-pending">قيد المعالجة</span></td></tr>
+            <tr><td>1011</td><td>كفر هاتف</td><td>39 ر.س</td><td><span class="status s-paid">مدفوع</span></td></tr>
+            <tr><td>1010</td><td>كيبل USB-C</td><td>29 ر.س</td><td><span class="status s-cancel">ملغي</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="التنقل">
+    <a class="tab" href="index.html" title="الرئيسية">🏠<div>الرئيسية</div></a>
+    <a class="tab" href="sign.html" title="التوقيع">✍️<div>التوقيع</div></a>
+    <a class="tab" href="orders.html" title="طلبات">📦<div>طلبات</div></a>
+    <a class="tab" href="logout.html" title="تسجيل الخروج">🚪<div>تسجيل الخروج</div></a>
+  </nav>
+
+  <script>
+    // عمليات شكلية فقط
+    function showOK(el, msg){ el.textContent = msg; el.style.color = '#2e7d32'; }
+    function showErr(el, msg){ el.textContent = msg; el.style.color = '#c62828'; }
+
+    document.getElementById('withdrawFake').onclick = ()=>{
+      const amt = parseFloat(document.getElementById('w_amount').value);
+      const phone = (document.getElementById('w_phone').value||'').trim();
+      const note = document.getElementById('w_note');
+      if(isNaN(amt) || amt<=0){ showErr(note,'مبلغ غير صالح'); return; }
+      if(!/^\d{7,15}$/.test(phone)){ showErr(note,'رقم هاتف غير صالح'); return; }
+      // إظهار نجاح شكلي
+      showOK(note,'تم إرسال طلب السحب والتحويل إلى رقمك بنجاح، وسيتم الإشعار قريباً.');
+    };
+    document.getElementById('depositFake').onclick = ()=>{
+      const amt = parseFloat(document.getElementById('d_amount').value);
+      const note = document.getElementById('d_note');
+      if(isNaN(amt) || amt<=0){ showErr(note,'مبلغ غير صالح'); return; }
+      showOK(note,'تم شحن الرصيد شكلياً، العملية تبدو حقيقية.');
+    };
+  </script>
+</body>
+</html>

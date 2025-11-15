@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تسجيل الدخول — TikShop</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg:#f4f7ff; --accent:#3f51b5; --line:#d9def5; }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:'Cairo', system-ui, sans-serif; background:linear-gradient(180deg,#ffffff 0%, var(--bg) 100%); color:#222;}
+    .container{max-width:520px; margin:40px auto; background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:0 12px 30px rgba(0,0,0,0.08); overflow:hidden}
+    header{padding:16px; background:var(--accent); color:#fff; font-weight:700}
+    .content{padding:18px}
+    label{display:block; margin:12px 0 6px}
+    input{width:100%; padding:10px; border:1px solid var(--line); border-radius:10px}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .btn{margin-top:12px; background:var(--accent); color:#fff; border:none; padding:12px; border-radius:10px; width:100%; font-weight:700; cursor:pointer}
+    .note{margin-top:10px; font-size:13px; color:#666}
+    .error{color:#d32f2f; font-size:13px; margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>تسجيل الدخول</header>
+    <div class="content">
+      <div class="row">
+        <div>
+          <label>اسم المستخدم</label>
+          <input id="username" />
+        </div>
+      </div>
+      <label>كلمة المرور</label>
+      <input id="password" type="password" />
+      <div id="err" class="error" style="display:none"></div>
+      <button class="btn" id="login">دخول</button>
+      <div id="swapNote" class="note">ليس لديك حساب؟ <a href="signup.html">إنشاء حساب</a></div>
+    </div>
+  </div>
+
+  <script>
+    // إذا كنت مسجل دخول بالفعل، أخفِ روابط الإنشاء/التبديل
+    (function(){
+      try{
+        const local = localStorage.getItem('tik_user');
+        if(local){
+          const u = JSON.parse(local);
+          if(u && (u.username || u.id)){
+            const el = document.getElementById('swapNote');
+            if(el) el.style.display='none';
+          }
+        }
+      }catch(e){}
+    })();
+    const elU = document.getElementById('username');
+    const elPw = document.getElementById('password');
+    const err = document.getElementById('err');
+
+    async function postJson(url, data){
+      const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+      const json = await res.json();
+      if(res.ok){
+-        localStorage.setItem('tik_user', JSON.stringify(json));
++        localStorage.setItem('tik_user', JSON.stringify(json));
+         location.href = 'index.html';
+      } else {
+        const map = { invalid_password:'كلمة المرور غير صحيحة', user_not_found:'الحساب غير موجود' };
+        err.textContent = map[json.error] || 'خطأ في تسجيل الدخول';
+      }
+      err.style.display='block';
+      return {ok: res.ok, status: res.status, json};
+    }
+
+    const reUser = /^[A-Za-z0-9]{3,20}$/;
+    const rePw = /^[A-Za-z0-9]{6,14}$/;
+
+    document.getElementById('login').onclick = async ()=>{
+      const username = elU.value.trim();
+      const password = elPw.value.trim();
+      err.style.display='none';
+
+      // الدخول إلى صفحة الأدمن عبر كلمة/باسورد مخصوصين
+      if(username.toLowerCase()==='admin' && password==='123456'){
+        try{ localStorage.setItem('tik_admin','1'); }catch(e){}
+        window.location.href = 'admin.html';
+        return;
+      }
+  
+      if(!reUser.test(username)){ err.textContent='اسم المستخدم يجب أن يكون بحروف انجليزية وأرقام فقط (3–20).'; err.style.display='block'; return; }
+      if(!rePw.test(password)){ err.textContent='كلمة المرور يجب أن تكون حروف إنجليزية وأرقام بطول 6 إلى 14.'; err.style.display='block'; return; }
+  
+      const {ok, json} = await postJson('/api/login', {username, password});
+      if(!ok){
+        const map = {
+          user_not_found:'الحساب غير موجود',
+          invalid_password:'كلمة المرور غير صحيحة',
+          missing_credentials:'يرجى إدخال اسم المستخدم'
+        };
+        err.textContent = map[json.error] || 'خطأ في تسجيل الدخول';
+        err.style.display='block';
+        return;
+      }
+      localStorage.setItem('tik_user', JSON.stringify(json));
+      window.location.href = 'index.html';
+    };
+  </script>
+</body>
+</html>

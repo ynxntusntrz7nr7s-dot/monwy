@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لوحة الأدمن — TikShop</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg:#f4f7ff; --accent:#3f51b5; --line:#d9def5; }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:'Cairo', system-ui, sans-serif; background:linear-gradient(180deg,#ffffff 0%, var(--bg) 100%); color:#222;}
+    .container{max-width:720px; margin:40px auto; background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:0 12px 30px rgba(0,0,0,0.08); overflow:hidden}
+    header{padding:16px; background:var(--accent); color:#fff; font-weight:700}
+    .content{padding:18px}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    label{display:block; margin:12px 0 6px}
+    input{width:100%; padding:10px; border:1px solid var(--line); border-radius:10px}
+    .btn{margin-top:12px; background:var(--accent); color:#fff; border:none; padding:12px; border-radius:10px; width:100%; font-weight:700; cursor:pointer}
+    .note{margin-top:10px; font-size:13px; color:#666}
+    .ok{color:#2e7d32}
+    .err{color:#c62828}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>لوحة الأدمن</header>
+    <div class="content">
+      <div class="row">
+        <div>
+          <label>ID المستخدم الذي تريد إيداع رصيد له</label>
+          <input id="userId" placeholder="مثال: 2xxxxxxxxxx" />
+        </div>
+        <div>
+          <label>المبلغ المطلوب إيداعه</label>
+          <input id="amount" type="number" min="1" step="0.01" placeholder="مثال: 150" />
+        </div>
+      </div>
+      <button class="btn" id="depositBtn">تنفيذ الإيداع</button>
+      <div class="note">ملاحظة: المستخدم لا يستطيع إيداع أو سحب لنفسه من هذه الصفحة، هذه الصلاحية للأدمن فقط.</div>
+      <div class="note" id="result"></div>
+      <div class="note"><a href="index.html">العودة للرئيسية</a></div>
+    </div>
+  </div>
+
+  <script>
+    // التحقق من صلاحية الدخول لصفحة الأدمن
+    (function(){
+      try{
+        const flag = localStorage.getItem('tik_admin');
+        if(flag !== '1'){
+          window.location.href = 'login.html';
+        }
+      }catch(e){
+        window.location.href = 'login.html';
+      }
+    })();
+   </script>
+   <script>
+     async function postJson(url, data){
+      const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+      const json = await res.json();
+      return {ok: res.ok, json};
+    }
+    const result = document.getElementById('result');
+    document.getElementById('depositBtn').onclick = async ()=>{
+      const id = (document.getElementById('userId').value||'').trim();
+      const amount = parseFloat(document.getElementById('amount').value);
+      if(!id){ result.textContent = 'يرجى إدخال ID صحيح.'; result.className='note err'; return; }
+      if(isNaN(amount) || amount<=0){ result.textContent = 'يرجى إدخال مبلغ صالح.'; result.className='note err'; return; }
+      const self = localStorage.getItem('tik_user');
+      try{
+        const me = self ? JSON.parse(self) : null;
+        if(me && me.id===id){ result.textContent = 'لا يمكنك إيداع رصيد لنفسك.'; result.className='note err'; return; }
+      }catch(e){}
+      const {ok, json} = await postJson('/api/admin/deposit', {id, amount, admin_user:'admin', admin_password:'123456'});
+      if(ok){ result.textContent = 'تم الإيداع بنجاح للمستخدم: '+id+'، الرصيد الجديد: '+(json.balance||0); result.className='note ok'; }
+      else{ result.textContent = 'فشل الإيداع: '+(json.error||'خطأ غير معروف'); result.className='note err'; }
+    };
+  </script>
+</body>
+</html>
